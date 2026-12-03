@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net7.0</TargetFramework>
+    <RootNamespace>DepotDesk.Core</RootNamespace>
+    <AssemblyName>DepotDesk.Core</AssemblyName>
+    <Version>0.1.0</Version>
+    <Description>Depot Desk 桌面测试版核心：路径规则、改动说明校验、本地状态、落盘与 Gitea 读取。</Description>
+  </PropertyGroup>
+</Project>

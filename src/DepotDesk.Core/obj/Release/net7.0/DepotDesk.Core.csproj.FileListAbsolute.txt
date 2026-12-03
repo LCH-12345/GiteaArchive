@@ -1,0 +1,10 @@
+F:\Database\src\DepotDesk.Core\bin\Release\net7.0\DepotDesk.Core.deps.json
+F:\Database\src\DepotDesk.Core\bin\Release\net7.0\DepotDesk.Core.dll
+F:\Database\src\DepotDesk.Core\obj\Release\net7.0\DepotDesk.Core.csproj.AssemblyReference.cache
+F:\Database\src\DepotDesk.Core\obj\Release\net7.0\DepotDesk.Core.GeneratedMSBuildEditorConfig.editorconfig
+F:\Database\src\DepotDesk.Core\obj\Release\net7.0\DepotDesk.Core.AssemblyInfoInputs.cache
+F:\Database\src\DepotDesk.Core\obj\Release\net7.0\DepotDesk.Core.AssemblyInfo.cs
+F:\Database\src\DepotDesk.Core\obj\Release\net7.0\DepotDesk.Core.csproj.CoreCompileInputs.cache
+F:\Database\src\DepotDesk.Core\obj\Release\net7.0\DepotDesk.Core.dll
+F:\Database\src\DepotDesk.Core\obj\Release\net7.0\refint\DepotDesk.Core.dll
+F:\Database\src\DepotDesk.Core\obj\Release\net7.0\ref\DepotDesk.Core.dll

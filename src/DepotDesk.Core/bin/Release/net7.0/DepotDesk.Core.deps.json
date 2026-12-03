@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v7.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v7.0": {
+      "DepotDesk.Core/0.1.0": {
+        "runtime": {
+          "DepotDesk.Core.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "DepotDesk.Core/0.1.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
