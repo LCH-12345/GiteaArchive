@@ -1,4 +1,0 @@
-F:\Database\dist\DepotDesk\DepotDesk.pdb
-F:\Database\dist\DepotDesk\DepotDesk.Server.pdb
-F:\Database\dist\DepotDesk\DepotDesk.Core.pdb
-F:\Database\dist\DepotDesk\DepotDesk.exe
