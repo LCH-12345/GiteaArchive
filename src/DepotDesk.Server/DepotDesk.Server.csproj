@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net7.0</TargetFramework>
+    <RootNamespace>DepotDesk.Server</RootNamespace>
+    <AssemblyName>DepotDesk.Server</AssemblyName>
+    <Version>0.1.0</Version>
+    <Description>Depot Desk 本地代理：静态资源 + 文件落盘/只读/自检/Gitea 测试 API。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DepotDesk.Core\DepotDesk.Core.csproj" />
+  </ItemGroup>
+</Project>
