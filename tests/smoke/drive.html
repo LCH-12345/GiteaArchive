@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Depot Desk 冒烟驱动页（v1.2）</title>
+<style>
+  body { font: 13px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; margin: 24px; }
+  h1 { font-size: 16px; }
+  iframe { width: 1400px; height: 900px; border: 1px solid #ddd; }
+  li.ok::before { content: "PASS "; color: #0e9f6e; font-weight: 600; }
+  li.fail::before { content: "FAIL "; color: #dc2626; font-weight: 600; }
+  #summary { font-weight: 700; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h1>Depot Desk 冒烟驱动页（v1.2）</h1>
+<p>驱动页加载 <code>prototype/index.html</code>，逐项点击并把结果记进下方清单，供 <code>run.mjs</code> 解析。</p>
+<iframe id="frame" src="../../prototype/index.html"></iframe>
+<ul id="results"></ul>
+<div id="summary"></div>
+<script>
+(function () {
+  var frame = document.getElementById('frame');
+  var list = document.getElementById('results');
+  var total = 0;
+  var failed = 0;
+
+  function rec(cond, label) {
+    total += 1;
+    var li = document.createElement('li');
+    li.className = cond ? 'ok' : 'fail';
+    li.textContent = label;
+    if (!cond) failed += 1;
+    list.appendChild(li);
+    return !!cond;
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function finish() {
+    var s = document.getElementById('summary');
+    s.textContent = 'RESULT ' + (failed ? 'FAILED' : 'ALL PASS') + ' · ' + total + ' checks · failed ' + failed;
+  }
+
+  var d, w;
+  function q(sel) { return d.querySelector(sel); }
+  function qa(sel) { return Array.prototype.slice.call(d.querySelectorAll(sel)); }
+  function txt(el) { return el ? (el.textContent || '').trim() : ''; }
+  function vis(el) { return !!el && !el.hidden && el.offsetParent !== null; }
+  function click(el) { if (el) el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); }
+  function input(el, value) {
+    if (!el) return;
+    el.value = value;
+    el.dispatchEvent(new w.Event('input', { bubbles: true }));
+  }
+  function change(el, value) {
+    if (!el) return;
+    el.value = value;
+    el.dispatchEvent(new w.Event('change', { bubbles: true }));
+  }
+
+  function treeRow(path) { return d.querySelector('#wsTree .tree-row[data-path="' + path + '"]'); }
+  function fileRows() { return qa('#wsTree .tree-row[data-path]'); }
+  function dirRows() { return qa('#wsTree .tree-row[data-dir]'); }
+  function openMenu(el) {
+    var r = el.getBoundingClientRect();
+    el.dispatchEvent(new w.MouseEvent('contextmenu', {
+      bubbles: true, cancelable: true, clientX: r.left + 40, clientY: r.top + 12
+    }));
+  }
+  function menuItems() { return qa('#ctxMenu .ctx-item'); }
+  function menuItemByText(s) {
+    return menuItems().filter(function (b) { return txt(b).indexOf(s) >= 0; })[0];
+  }
+
+  function login(showUrl) {
+    input(q('#loginUrl'), showUrl || 'git.example.com');
+    input(q('#loginUser'), 'luochenhao');
+    input(q('#loginPass'), 'secret');
+    q('#loginForm').dispatchEvent(new w.Event('submit', { cancelable: true, bubbles: true }));
+    return sleep(800);
+  }
+
+  async function run() {
+    var log = [];
+    w.addEventListener('error', function (e) { log.push(String(e.message || 'error')); });
+    w.addEventListener('unhandledrejection', function (e) { log.push('unhandledrejection: ' + e.reason); });
+
+    rec(vis(q('#loginView')) && !vis(q('#appShell')), '未登录时显示登录页、隐藏应用壳');
+    rec(qa('#loginLang option').length === 3, '登录页语言下拉有三个选项');
+    rec(!!q('#loginRemember').checked, '记住地址与账号默认勾选');
+
+    await login('git.example.com');
+    rec(vis(q('#appShell')) && !vis(q('#loginView')), '登录成功后进入操作界面');
+    rec((w.location.hash || '') === '#/workspace', '登录后路由落到工作区');
+    rec(q('#loginUrl').value === 'git.example.com', '地址原样保留，不自动补协议');
+    rec(q('#giteaUrl').value === 'git.example.com', '设置页保留原地址');
+    rec(qa('#langSelect option').length === 3, '顶栏语言下拉有三个选项');
+
+    // ---------- 工作区：网盘文件列表 ----------
+    rec(txt(q('#wsFilter option:checked')) !== '', '筛选下拉有默认项');
+    rec(qa('#wsTabs .seg-item').length === 2, '工作区有网盘/本地两个列表标签');
+    rec(qa('#wsTabs .seg-item.is-active').length === 1, '默认只激活一个列表标签');
+    rec(vis(q('#wsTree')), '默认展开工作区文件树');
+    rec(fileRows().length === 1 && txt(fileRows()[0]).indexOf('README.md') >= 0, '默认全部折叠时只显示根级文件（实际 ' + fileRows().length + '）');
+    rec(dirRows().length === 8, '默认显示 8 个根级目录（实际 ' + dirRows().length + '）');
+    rec(dirRows().every(function (r) { return r.getAttribute('aria-expanded') === 'false'; }), '目录行标记为收起');
+
+    // 字体一致：四张状态卡片的副文本（含「草稿」「尚未加入变更列表」「建议先同步」）
+    var win = frame.contentWindow;
+    var subs = Array.prototype.slice.call(d.querySelectorAll('#wsStats .stat-sub'));
+    var sig = function (el) { var cs = win.getComputedStyle(el); return cs.fontFamily + '|' + cs.fontSize + '|' + cs.fontWeight; };
+    rec(subs.length === 4 && subs.every(function (el) { return sig(el) === sig(subs[0]); }), '四张状态卡片副文本字体一致');
+    rec(!/mono/i.test(win.getComputedStyle(subs[1]).fontFamily), '状态卡片副文本不是等宽字体');
+    rec(!!subs[1].querySelector('.stat-code') && /mono/i.test(win.getComputedStyle(subs[1].querySelector('.stat-code')).fontFamily), 'CL 号等代码片段仍为等宽字体');
+
+    click(q('#wsExpandAll'));
+    await sleep(60);
+    rec(fileRows().length === 14, '全部展开后显示 14 个文件行（实际 ' + fileRows().length + '）');
+    click(q('#wsCollapseAll'));
+    await sleep(60);
+    rec(fileRows().length === 1, '全部折叠后回到 1 个根级文件');
+
+    click(d.querySelector('#wsTree .tree-row[data-dir="assets"]'));
+    await sleep(60);
+    rec(fileRows().length === 2, '展开 assets 后多出 1 个文件行（实际 ' + fileRows().length + '）');
+    rec(!!treeRow('assets/hero-banner@2x.png'), 'assets 直接子文件可见');
+
+    // 状态点
+    var syncedRow = treeRow('README.md');
+    rec(!!syncedRow.querySelector('.dot-status.ok'), '已同步文件带绿色状态点');
+    var conflictRow = treeRow('components/table.css');
+    click(d.querySelector('#wsTree .tree-row[data-dir="components"]'));
+    await sleep(40);
+    conflictRow = treeRow('components/table.css');
+    rec(!!conflictRow && !!conflictRow.querySelector('.dot-status.warn'), '可获取最新版的文件带琥珀色状态点');
+    rec(!!conflictRow && !!conflictRow.querySelector('.dot-status').getAttribute('title'), '状态点有悬停文字');
+    rec(!!conflictRow && conflictRow.querySelector('.dot-status').getAttribute('aria-label'), '状态点有无障碍标签');
+    rec(!/已同步|冲突|待提交/.test(txt(conflictRow).replace(/#\d+\/#\d+/g, '')), '状态列不再显示文字（只剩圆点）');
+
+    // 版本列
+    rec(txt(treeRow('README.md')).indexOf('#5/#5') >= 0, '版本显示为 本地/最大（#5/#5）');
+    rec(txt(treeRow('components/table.css')).indexOf('#7/#8') >= 0, '可获取最新版的文件版本显示 #7/#8');
+
+    // 筛选
+    change(q('#wsFilter'), 'outOfDate');
+    await sleep(60);
+    rec(fileRows().length === 1 && !!treeRow('components/table.css'), '筛选可获取最新版只显示 1 个文件');
+    change(q('#wsFilter'), 'all');
+    click(q('#wsCollapseAll'));
+    await sleep(60);
+    rec(fileRows().length === 1, '筛选清空后可回到默认折叠');
+
+    // 抽屉
+    click(treeRow('README.md'));
+    await sleep(80);
+    rec(!q('#detailDrawer').hidden, '点击文件名打开版本抽屉');
+    rec(txt(q('#drawerTitle')).indexOf('README.md') >= 0, '抽屉标题是文件路径');
+    rec(q('#drawerBody').innerHTML.indexOf('C:\\Work\\ui-kit\\README.md') >= 0, '抽屉里落点是 工作区根 + 仓库路径');
+    rec(/#\d+\s*\/\s*#\d+/.test(txt(q('#drawerBody'))), '抽屉版本文档显示 本地/最大');
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await sleep(60);
+    rec(q('#detailDrawer').hidden, 'Esc 关闭抽屉');
+
+    // ---------- 本地文件列表 ----------
+    click(q('#wsTabs [data-ws-tab="local"]'));
+    await sleep(80);
+    rec(q('#wsTabs [data-ws-tab="local"]').getAttribute('aria-selected') === 'true', '切换到本地文件列表');
+    rec(qa('#wsTabs .seg-item.is-active').length === 1, '本地列表只激活一个标签');
+    rec(txt(q('#wsCount')).indexOf('11') >= 0, '本地列表统计 11 个文件（实际 ' + txt(q('#wsCount')) + '）');
+    rec(dirRows().length === 5, '本地列表默认显示 5 个根级目录（实际 ' + dirRows().length + '）');
+    click(q('#wsExpandAll'));
+    await sleep(60);
+    rec(fileRows().length === 11, '本地列表全部展开后有 11 行（实际 ' + fileRows().length + '）');
+
+    var readmeLocal = treeRow('README.md');
+    rec(!!readmeLocal.querySelector('.dot-status.ok'), '本地只读且一致的文件是绿色');
+    var colorRow = treeRow('tokens/color.json');
+    rec(!!colorRow && !!colorRow.querySelector('.dot-status.red'), '签出或本地改动的文件是红色');
+    var woff2Row = treeRow('assets/fonts/inter.woff2');
+    rec(!!woff2Row && !woff2Row.querySelector('.dot-status'), '未下载（#0）的文件不显示状态点');
+
+    rec(!q('#wsListHint') && !q('.legend'), '已删除列表上方的提示行');
+    rec(!q('#screen-workspace .side') && !q('#wsRootHint') && !q('#wsTodo'), '工作区的路径映射与下一步模块已删除');
+    rec(fileRows().every(function (r) { return !r.querySelector('[data-act]'); }), '文件行不再内联操作按钮');
+    rec(!readmeLocal.querySelector('.t-label').classList.contains('mono'), '同一列表内文件名与目录名使用同一字体');
+
+    openMenu(readmeLocal);
+    rec(!q('#ctxMenu').hidden, '右键文件行打开操作菜单');
+    rec(!!menuItemByText('解除只读'), '只读文件菜单提供「解除只读」');
+    click(menuItemByText('解除只读'));
+    await sleep(80);
+    rec(q('#ctxMenu').hidden, '选择菜单项后菜单关闭');
+    rec(!!treeRow('README.md').querySelector('.dot-status.red'), '解除只读后本地状态变为红色（已改动）');
+
+    colorRow = treeRow('tokens/color.json');
+    openMenu(colorRow);
+    rec(!!menuItemByText('打开文件夹') && !!menuItemByText('重新下载') && !!menuItemByText('设为只读'),
+      '可写文件菜单提供打开文件夹 / 重新下载 / 设为只读');
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await sleep(60);
+    rec(q('#ctxMenu').hidden, 'Esc 关闭操作菜单');
+
+    woff2Row = treeRow('assets/fonts/inter.woff2');
+    openMenu(woff2Row);
+    rec(!!menuItemByText('重新下载') && !!menuItemByText('打开文件夹'), '本地缺失的文件提供打开文件夹与重新下载');
+    click(menuItemByText('重新下载'));
+    await sleep(120);
+    var woff2After = treeRow('assets/fonts/inter.woff2');
+    rec(!!woff2After && !!woff2After.querySelector('.dot-status.ok'), '重新下载后本地状态变为只读一致');
+    rec(!!woff2After && txt(woff2After).indexOf('#2/#2') >= 0, '重新下载后版本变为 #2/#2');
+
+    click(q('#wsTabs [data-ws-tab="remote"]'));
+    await sleep(60);
+    rec(q('#wsTabs [data-ws-tab="remote"]').getAttribute('aria-selected') === 'true', '可切回网盘文件列表');
+
+    // ---------- 语言 ----------
+    change(q('#langSelect'), 'en-US');
+    await sleep(80);
+    rec(txt(q('.rail-item[data-nav="workspace"]')).indexOf('Workspace') >= 0, '切到英文后导航文案变英文');
+    rec(txt(q('#wsTabs [data-ws-tab="remote"]')) === 'Remote files', '英文下网盘列表标签是 Remote files');
+    change(q('#langSelect'), 'es-ES');
+    await sleep(80);
+    rec(txt(q('.rail-item[data-nav="workspace"]')).indexOf('Espacio de trabajo') >= 0, '切到西班牙语后导航文案变西语');
+    rec(txt(q('#wsTabs [data-ws-tab="local"]')) === 'Archivos locales', '西语下本地列表标签正确');
+    change(q('#langSelect'), 'zh-CN');
+    await sleep(80);
+    rec(txt(q('.rail-item[data-nav="workspace"]')) === '工作区', '切回中文');
+
+    // ---------- 上传 ----------
+    click(q('.rail-item[data-nav="new"]'));
+    await sleep(60);
+    click(q('#demoFilesBtn'));
+    await sleep(60);
+    rec(qa('#stagedBody tr').length === 3, '载入示例文件后已选 3 个');
+    rec(txt(q('#preCheck')).indexOf('10') >= 0, '预检展示 Gitea 上传限额');
+    rec(txt(q('#preCheck')).indexOf('批') >= 0, '预检展示分批结果');
+    input(q('#descInput'), '');
+    rec(q('#createBtn').disabled, '空说明不能提交');
+    input(q('#descInput'), 'a b');
+    rec(q('#createBtn').disabled, '说明含空格不能提交');
+    input(q('#descInput'), '单');
+    await sleep(40);
+    rec(!q('#createBtn').disabled, '说明 1 个字符即可提交（v1.2 规则）');
+    input(q('#descInput'), '补充按钮样式');
+    await sleep(40);
+    rec(!q('#createBtn').disabled, '说明合法时可提交');
+    click(q('#createBtn'));
+    await sleep(150);
+    rec((w.location.hash || '') === '#/history', '提交后跳到历史');
+    rec(txt(qa('#historyBody tr')[0]).indexOf('补充按钮样式') >= 0, '历史首行是新提交');
+
+    // ---------- 历史 / 抽屉批量下载 ----------
+    input(q('#historySearch'), '字体');
+    await sleep(60);
+    rec(qa('#historyBody tr').length >= 1, '历史搜索命中');
+    click(q('#historyResetBtn'));
+    click(qa('#historyBody tr')[0]);
+    await sleep(80);
+    var batchBtn = q('#drawerBody [data-dl-cl]');
+    rec(!!batchBtn, '变更抽屉提供批量下载按钮');
+    click(batchBtn);
+    await sleep(150);
+    rec((w.location.hash || '') === '#/downloads', '批量下载后跳到下载中心（实际 ' + (w.location.hash || '空') + '）');
+    rec(qa('#downloadBody tr').length >= 4, '下载队列包含原任务与批量任务');
+    rec(txt(q('#downloadBody')).indexOf('工作区根 + 仓库路径') >= 0, '下载目标标注为「工作区根 + 仓库路径」');
+    rec(txt(q('#downloadBody')).indexOf('C:\\Work\\ui-kit') >= 0, '目标路径使用工作区根（不含盘符来源）');
+    await sleep(1200);
+    rec(txt(q('#downloadBody')).indexOf('只读') >= 0, '已完成任务标注只读');
+
+    // ---------- 设置 ----------
+    click(q('.rail-item[data-nav="settings"]'));
+    await sleep(60);
+    rec(q('#localRoot').value === 'C:\\Work\\ui-kit', '工作区根回填');
+    input(q('#giteaUrl'), 'git.studio.lan');
+    click(q('#testBtn'));
+    await sleep(900);
+    rec(q('#giteaUrl').value === 'git.studio.lan', '测试后保留原地址');
+    rec(txt(q('#testResult')).length > 0, '测试连接有反馈');
+    rec(txt(q('#selfCheckRows')).indexOf('Chrome') >= 0 || txt(q('#selfCheckRows')).indexOf('驱动') >= 0, '自检区显示浏览器驱动');
+    rec(txt(q('#selfCheckRows')).indexOf('代理') >= 0, '自检区显示本地代理');
+    click(q('#selfCheckRun'));
+    await sleep(800);
+    rec(txt(q('#selfCheckRows')).indexOf('可用') >= 0, '重新检测后显示可用');
+    var tokenRadio = d.querySelector('input[name="authType"][value="token"]');
+    if (tokenRadio) {
+      tokenRadio.checked = true;
+      tokenRadio.dispatchEvent(new w.Event('change', { bubbles: true }));
+    }
+    await sleep(40);
+    rec(q('#fieldPassWrap').hidden === true || !vis(q('#fieldPassWrap')), '切到访问令牌后隐藏密码框');
+
+    // ---------- 退出 ----------
+    click(q('#userBtn'));
+    await sleep(80);
+    click(q('#modalConfirm'));
+    await sleep(120);
+    rec(vis(q('#loginView')) && !vis(q('#appShell')), '退出后回到登录页');
+    rec(q('#loginUrl').value.length > 0 && q('#loginUser').value.length > 0, '退出后保留地址与账号（地址 ' + q('#loginUrl').value + '）');
+    rec(q('#loginPass').value === '', '退出后密码清空');
+
+    rec(log.length === 0, '运行期无未捕获异常' + (log.length ? '：' + log.join(' | ') : ''));
+    finish();
+  }
+
+  function start() {
+    if (!frame.contentDocument || frame.contentDocument.readyState !== 'complete') {
+      return setTimeout(start, 40);
+    }
+    d = frame.contentDocument;
+    w = frame.contentWindow;
+    run().catch(function (err) {
+      rec(false, '驱动脚本抛错：' + (err && err.message ? err.message : err));
+      finish();
+    });
+  }
+
+  frame.addEventListener('load', function () { setTimeout(start, 40); });
+})();
+</script>
+</body>
+</html>
