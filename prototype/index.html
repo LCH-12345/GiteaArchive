@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GiteaArchive · Gitea 文件版本管理</title>
+<meta name="description" content="基于 Perforce P4 概念模型的 Gitea 文件版本管理台 · 可点击原型">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 7l8-4 8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l2.5-7.5A2 2 0 017.4 4h9.2a2 2 0 011.9 1.5L21 13v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5z"/><path d="M3 13h5l1 2h6l1-2h5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M11 3H4v7l9.5 9.5a2 2 0 002.8 0l4.2-4.2a2 2 0 000-2.8L11 3z"/><circle cx="7.5" cy="6.5" r="1.2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 14.5a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.2a1.7 1.7 0 00-1.1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.2a1.7 1.7 0 001.6-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.2a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.2a1.7 1.7 0 00-1.6 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0014 4.5L20 16"/><path d="M20 20v-4h-4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 00-2 2v9"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-8 8"/><path d="M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l9 16H3l9-16z"/><path d="M12 9v5M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></symbol>
+</svg>
+
+<!-- ============ 登录（进入操作界面的门禁） ============ -->
+<div class="login-view" id="loginView">
+  <header class="login-top">
+    <span class="brand-mini">
+      <img class="sv-logo" src="desay-sv-blue.png" alt="DESAY SV">
+      <span data-i18n="login.brand">GiteaArchive</span>
+    </span>
+    <label class="lang-picker">
+      <svg class="ic ic-sm" aria-hidden="true"><use href="#i-globe"/></svg>
+      <select class="select sm" id="loginLang" data-i18n-aria="login.langAria" aria-label="界面语言"></select>
+    </label>
+  </header>
+
+  <main class="login-main">
+    <section class="login-card">
+      <h1 data-i18n="login.title">登录 GiteaArchive</h1>
+      <p class="sub" data-i18n="login.subtitle">连接你自建的 Gitea 实例，管理文件版本</p>
+
+      <form class="login-form" id="loginForm" autocomplete="on" novalidate>
+        <div class="field">
+          <label for="loginUrl" data-i18n="login.url">Gitea 地址</label>
+          <input class="input mono" id="loginUrl" type="text" inputmode="url" spellcheck="false"
+                 autocomplete="url" data-i18n-ph="login.urlPh" placeholder="https://git.example.com">
+          <p class="hint" data-i18n="login.urlHint">只填实例根地址，客户端自动拼接 /api/v1</p>
+        </div>
+
+        <div class="field">
+          <label for="loginUser" data-i18n="login.user">账号</label>
+          <input class="input" id="loginUser" type="text" autocomplete="username" spellcheck="false"
+                 data-i18n-ph="login.userPh" placeholder="请输入 Gitea 账号">
+        </div>
+
+        <div class="field">
+          <label for="loginPass" data-i18n="login.pass">密码</label>
+          <input class="input" id="loginPass" type="password" autocomplete="current-password"
+                 data-i18n-ph="login.passPh" placeholder="请输入密码或粘贴访问令牌">
+        </div>
+
+        <label class="check-line">
+          <input type="checkbox" id="loginRemember" checked>
+          <span data-i18n="login.remember">记住地址与账号</span>
+        </label>
+
+        <p class="login-error" id="loginError" role="alert" hidden></p>
+
+        <button class="btn primary block" id="loginSubmit" type="submit" data-i18n="login.submit">登录</button>
+      </form>
+
+      <p class="login-hint" id="loginHint" data-i18n="login.hint">凭证只保存在本机；密码不会写入项目文件。示例原型不校验真实密码。</p>
+    </section>
+  </main>
+</div>
+
+<!-- ============ 操作界面 ============ -->
+<div class="app" id="appShell" hidden>
+  <aside class="rail" data-i18n-aria="nav.railAria" aria-label="主导航">
+    <div class="rail-logo" title="DESAY SV">
+      <img src="desay-sv-white.png" alt="DESAY SV">
+    </div>
+    <nav class="rail-nav">
+      <button class="rail-item is-active" data-nav="workspace" data-i18n-aria="nav.workspace" data-i18n-title="nav.workspace" aria-label="工作区" title="工作区">
+        <svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span data-i18n="nav.workspace">工作区</span>
+      </button>
+      <button class="rail-item" data-nav="pending" data-i18n-aria="nav.pending" data-i18n-title="nav.pending" aria-label="待提交" title="待提交">
+        <svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg><span data-i18n="nav.pending">待提交</span>
+      </button>
+      <button class="rail-item" data-nav="new" data-i18n-aria="nav.new" data-i18n-title="nav.new" aria-label="上传" title="上传">
+        <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="nav.new">上传</span>
+      </button>
+      <button class="rail-item" data-nav="history" data-i18n-aria="nav.history" data-i18n-title="nav.history" aria-label="历史" title="历史">
+        <svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="nav.history">历史</span>
+      </button>
+      <button class="rail-item" data-nav="downloads" data-i18n-aria="nav.downloads" data-i18n-title="nav.downloads" aria-label="下载中心" title="下载中心">
+        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="nav.downloads">下载</span>
+      </button>
+      <button class="rail-item" data-nav="labels" data-i18n-aria="nav.labels" data-i18n-title="nav.labels" aria-label="基线标签" title="基线标签">
+        <svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg><span data-i18n="nav.labels">标签</span>
+      </button>
+      <button class="rail-item" data-nav="logs" data-i18n-aria="nav.logs" data-i18n-title="nav.logs" aria-label="报错日志" title="报错日志">
+        <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="nav.logs">报错日志</span>
+      </button>
+    </nav>
+    <div class="rail-foot">
+      <button class="rail-item" data-nav="settings" data-i18n-aria="nav.settings" data-i18n-title="nav.settings" aria-label="连接与设置" title="连接与设置">
+        <svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="nav.settings">设置</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="shell">
+    <header class="topbar">
+      <button class="ws-picker" id="wsPicker" data-i18n-aria="topbar.wsPickerAria" aria-label="切换工作区">
+        <span class="ws-picker-icon"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>
+        <span class="ws-picker-text">
+                <span class="ws-picker-name" id="wsRepoName">—</span>
+          <span class="ws-picker-sub" id="wsRepoSub">main · ws-luochenhao-win</span>
+        </span>
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </button>
+
+      <span class="sync-pill" id="syncBadge"><i class="dot dot-ok"></i><span id="syncText">已同步 CL-1045</span></span>
+
+      <div class="search">
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="searchInput" type="search" data-i18n-ph="topbar.searchPh" data-i18n-aria="topbar.searchAria" placeholder="搜索网盘文件（* 或 % 通配）…" aria-label="搜索网盘文件">
+        <kbd>Ctrl F</kbd>
+      </div>
+
+      <div class="topbar-right">
+        <label class="lang-picker">
+          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-globe"/></svg>
+          <select class="select sm" id="langSelect" data-i18n-aria="login.langAria" aria-label="界面语言"></select>
+        </label>
+        <span class="demo-tag" id="demoTag" data-i18n="topbar.demoTag" data-i18n-title="topbar.demoTagTitle" title="原型使用示例数据">示例数据</span>
+        <button class="icon-btn" id="syncNowBtn" data-i18n-aria="topbar.syncTitle" data-i18n-title="topbar.syncTitle" aria-label="同步远端" title="同步远端">
+          <svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg>
+        </button>
+        <button class="avatar" id="userBtn" data-i18n-aria="topbar.userAria" aria-label="账号与退出">陆</button>
+      </div>
+    </header>
+
+    <main class="main" id="main">
+
+      <!-- ============ 工作区 ============ -->
+      <section class="screen is-active" id="screen-workspace" data-screen="workspace">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="ws.title">工作区</h1>
+            <p class="sub" id="wsSub"></p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="wsRefresh">
+              <svg class="ic ic-sm" aria-hidden="true"><use href="#i-sync"/></svg> <span data-i18n="ws.refresh">刷新状态</span>
+            </button>
+            <button class="btn" id="wsSyncBtn">
+              <svg class="ic ic-sm" aria-hidden="true"><use href="#i-sync"/></svg> <span data-i18n="ws.sync">同步远端</span>
+            </button>
+            <button class="btn primary" data-nav="new">
+              <svg class="ic ic-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="ws.upload">上传文件</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="stats" id="wsStats"></div>
+
+        <div class="ws-grid">
+          <div class="card">
+            <div class="card-head">
+              <div class="seg" role="tablist" id="wsTabs">
+                <button class="seg-item is-active" role="tab" aria-selected="true" data-ws-tab="remote" data-i18n="ws.tabRemote">网盘文件</button>
+                <button class="seg-item" role="tab" aria-selected="false" data-ws-tab="local" data-i18n="ws.tabLocal">本地文件</button>
+              </div>
+              <div class="card-tools">
+                <span class="count" id="wsCount">0</span>
+                <button class="btn sm" id="wsExpandAll" data-i18n="ws.expandAll">全部展开</button>
+                <button class="btn sm" id="wsCollapseAll" data-i18n="ws.collapseAll">全部折叠</button>
+                <select class="select sm" id="wsFilter" data-i18n-aria="ws.filterAria" aria-label="按状态筛选"></select>
+              </div>
+            </div>
+            <div class="tree-wrap">
+              <div class="tree" id="wsTree"></div>
+              <div class="empty" id="wsEmpty" hidden>
+                <p data-i18n="ws.empty">这个筛选下没有文件</p>
+                <button class="btn sm" id="wsEmptyReset" data-i18n="ws.emptyReset">清除筛选</button>
+              </div>
+              <div class="empty" id="wsLocalEmpty" hidden>
+                <p data-i18n="ws.localEmpty">还没有下载过文件</p>
+                <p class="mini" data-i18n="ws.localEmptySub">在网盘列表点「下载」，文件会落到工作区根 + 仓库路径。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 待提交 ============ -->
+      <section class="screen" id="screen-pending" data-screen="pending">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="pending.title">待提交</h1>
+            <p class="sub" data-i18n="pending.sub">一个变更列表 = 一次提交 = 一个 commit</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn primary" id="pendingNewBtn">
+              <svg class="ic ic-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="pending.new">新建变更列表</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="card list-card">
+            <div class="card-head"><div class="card-title" data-i18n="pending.listTitle">变更列表</div></div>
+            <div class="side-list" id="pendingList"></div>
+          </div>
+
+          <div class="card" id="pendingDetailCard">
+            <div class="detail-head">
+              <h2 id="pendingDetailTitle">—</h2>
+              <span class="badge" id="pendingStatusBadge">草稿</span>
+            </div>
+            <p class="meta" id="pendingMeta"></p>
+            <div class="table-wrap">
+              <table class="table compact">
+                <thead>
+                  <tr>
+                    <th style="width:72px" data-i18n="pending.colAction">操作</th>
+                    <th data-i18n="pending.colPath">仓库路径</th>
+                    <th data-i18n="pending.colSource">源路径</th>
+                    <th style="width:76px" data-i18n="pending.colSize">大小</th>
+                    <th style="width:40px"></th>
+                  </tr>
+                </thead>
+                <tbody id="pendingFiles"></tbody>
+              </table>
+              <div class="empty" id="pendingEmpty" hidden>
+                <p data-i18n="pending.empty">还没有待提交的变更列表</p>
+                <button class="btn sm primary" data-nav="new" data-i18n="pending.upload">上传文件</button>
+              </div>
+            </div>
+
+            <div class="field" id="pendingDescField">
+              <label for="pendingDesc"><span data-i18n="pending.descLabel">改动说明</span> <span class="req" data-i18n="pending.req">必填</span></label>
+              <textarea id="pendingDesc" rows="3" data-i18n-ph="pending.descPh" placeholder="这批改动做了什么？例如：首页改版：导航与首屏 Banner"></textarea>
+              <p class="hint" id="pendingDescHint" data-i18n="pending.descHint">提交后仍可编辑说明，但会留下修改记录。说明需多于 1 个字符且不含空格。</p>
+            </div>
+
+            <div class="detail-actions" id="pendingActions">
+              <button class="btn primary" id="pendingSubmitBtn">提交到 main</button>
+              <button class="btn" id="pendingShelveBtn" data-i18n="pending.shelve">搁置</button>
+              <button class="btn danger-ghost" id="pendingAbandonBtn" data-i18n="pending.abandon">放弃</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 新建变更列表 / 上传 ============ -->
+      <section class="screen" id="screen-new" data-screen="new">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="new.title">新建变更列表</h1>
+            <p class="sub" data-i18n="new.sub">上传文件并填写改动说明，一次提交只产生一个 commit</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" data-nav="workspace" data-i18n="new.back">返回工作区</button>
+          </div>
+        </div>
+
+        <ol class="steps">
+          <li class="step is-done"><span class="step-no">1</span><span data-i18n="steps.1">选择文件</span></li>
+          <li class="step"><span class="step-no">2</span><span data-i18n="steps.2">编写改动说明</span></li>
+          <li class="step"><span class="step-no">3</span><span data-i18n="steps.3">预检并提交</span></li>
+        </ol>
+
+        <div class="upload-grid">
+          <label class="dropzone" id="dropzone" for="fileInput" data-i18n-aria="up.demoAria" aria-label="点击选择要上传的文件">
+            <svg class="ic dz-ic" aria-hidden="true"><use href="#i-inbox"/></svg>
+            <strong data-i18n="up.dropTitle">点击选择文件</strong>
+            <span class="mini" id="uploadLimit">单批最多 100 个文件 · 单文件 &lt; 50 MB</span>
+            <span class="link" id="demoFilesBtn" role="button" tabindex="0" data-i18n="up.demo">载入示例文件</span>
+            <input type="file" id="fileInput" multiple hidden>
+          </label>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title" data-i18n="up.check">预检</div></div>
+            <div class="card-body">
+              <ul class="check-list" id="preCheck"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span data-i18n="up.staged">已选文件</span> <span class="count" id="stagedCount">0</span></div>
+            <div class="card-tools"><button class="btn sm" id="clearStagedBtn" data-i18n="up.clear">清空</button></div>
+          </div>
+          <div class="table-wrap">
+            <table class="table compact">
+              <thead>
+                <tr>
+                  <th style="width:72px" data-i18n="up.colAction">操作</th>
+                  <th data-i18n="up.colPath">仓库路径</th>
+                  <th data-i18n="up.colSource">源路径</th>
+                  <th style="width:80px" data-i18n="up.colSize">大小</th>
+                  <th style="width:48px"></th>
+                </tr>
+              </thead>
+              <tbody id="stagedBody"></tbody>
+            </table>
+            <div class="empty" id="stagedEmpty">
+              <p data-i18n="up.stagedEmpty">还没有选择文件</p>
+              <span class="mini" data-i18n="up.stagedEmptySub">拖入文件后会自动判定「新增 / 修改 / 删除」</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card commit-card">
+          <div class="commit-grid">
+            <div class="field">
+              <label for="descInput"><span data-i18n="up.descLabel">改动说明</span> <span class="req" data-i18n="pending.req">必填</span></label>
+              <textarea id="descInput" rows="4" data-i18n-ph="up.descPh" placeholder="这批改动做了什么？提交后它会成为变更说明与人可读的历史记录。"></textarea>
+              <div class="desc-foot">
+                <div class="chips" id="presetChips"></div>
+                <span class="counter" id="descCounter">0 / 200</span>
+              </div>
+            </div>
+            <div class="preview" id="commitPreview"></div>
+          </div>
+          <div class="detail-actions">
+            <button class="btn primary" id="createBtn" disabled data-i18n="up.submit">提交变更</button>
+            <button class="btn" data-nav="pending" data-i18n="up.saveDraft">保存为草稿</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 历史 ============ -->
+      <section class="screen" id="screen-history" data-screen="history">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="history.title">历史</h1>
+            <p class="sub" data-i18n="history.sub">每个变更列表对应 Gitea 上的一个 commit · 可追溯、可还原</p>
+          </div>
+          <div class="head-actions"><span class="count" id="historyCount">0</span></div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <div class="search search-inline">
+              <svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="historySearch" type="search" data-i18n-ph="history.searchPh" data-i18n-aria="history.searchAria" placeholder="搜索说明、变更号或文件路径" aria-label="搜索历史">
+            </div>
+            <select class="select" id="historyFilter" data-i18n-aria="history.allAuthors" aria-label="按作者筛选">
+              <option value="all" data-i18n="history.allAuthors">全部作者</option>
+            </select>
+            <span class="spacer"></span>
+            <button class="btn sm" id="historyResetBtn" data-i18n="history.reset">清除筛选</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width:96px" data-i18n="history.colCl">变更</th>
+                  <th data-i18n="history.colDesc">说明</th>
+                  <th style="width:112px" data-i18n="history.colAuthor">作者</th>
+                  <th style="width:70px" data-i18n="history.colFiles">文件</th>
+                  <th style="width:150px" data-i18n="history.colTime">提交时间</th>
+                  <th style="width:100px" data-i18n="history.colSha">commit</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+            <div class="empty" id="historyEmpty" hidden>
+              <p data-i18n="history.empty">没有匹配的变更</p>
+              <button class="btn sm" id="historyEmptyReset" data-i18n="history.reset">清除筛选</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 下载中心 ============ -->
+      <section class="screen" id="screen-downloads" data-screen="downloads">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="dl.title">下载中心</h1>
+            <p class="sub" data-i18n="dl.sub">按源路径还原，目标路径与来源一目了然</p>
+          </div>
+          <div class="head-actions">
+            <select class="select sm" id="policySelect" data-i18n-aria="dl.policyAria" aria-label="默认冲突策略">
+              <option value="ask" data-i18n="dl.policyAsk">冲突时询问</option>
+              <option value="overwrite" data-i18n="dl.policyOverwrite">覆盖并备份</option>
+              <option value="rename" data-i18n="dl.policyRename">重命名</option>
+              <option value="skip" data-i18n="dl.policySkip">跳过</option>
+            </select>
+            <button class="btn sm" id="retryAllBtn" data-i18n="dl.retryAll">全部重试</button>
+            <button class="btn sm" id="clearDoneBtn" data-i18n="dl.clearDone">清理已完成</button>
+          </div>
+        </div>
+
+        <div class="note">
+          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-info"/></svg>
+          <span data-i18n="dl.note">浏览器无法直接写入任意本地路径。已连接本地代理时自动落盘；未连接时按目标路径生成下载文件，并在行内提示手动放置位置。</span>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th data-i18n="dl.colFile">文件</th>
+                  <th style="width:300px" data-i18n="dl.colTarget">目标路径</th>
+                  <th style="width:220px" data-i18n="dl.colStatus">状态</th>
+                  <th style="width:132px" data-i18n="dl.colOps">操作</th>
+                </tr>
+              </thead>
+              <tbody id="downloadBody"></tbody>
+            </table>
+            <div class="empty" id="downloadEmpty" hidden>
+              <p data-i18n="dl.empty">没有下载任务</p>
+              <button class="btn sm" data-nav="history" data-i18n="dl.emptyCta">去历史里挑一个文件</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 基线标签 ============ -->
+      <section class="screen" id="screen-labels" data-screen="labels">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="labels.title">基线标签</h1>
+            <p class="sub" data-i18n="labels.sub">P4 Label 的等价物：一组文件版本的快照，对应 Git tag</p>
+          </div>
+          <div class="head-actions"><button class="btn primary" id="newLabelBtn" data-i18n="labels.new">新建标签</button></div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width:160px" data-i18n="labels.colName">标签</th>
+                  <th style="width:100px" data-i18n="labels.colCl">变更</th>
+                  <th data-i18n="labels.colPointer">指向文件</th>
+                  <th style="width:96px" data-i18n="labels.colFiles">文件数</th>
+                  <th style="width:120px" data-i18n="labels.colCreator">创建人</th>
+                  <th style="width:150px" data-i18n="labels.colTime">时间</th>
+                  <th style="width:150px" data-i18n="labels.colOps">操作</th>
+                </tr>
+              </thead>
+              <tbody id="labelBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 报错日志 ============ -->
+      <section class="screen" id="screen-logs" data-screen="logs">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="logs.title">报错日志</h1>
+            <p class="sub" data-i18n="logs.sub">记录软件运行过程中的异常，便于定位问题；数据保存在本机状态目录 errors.jsonl</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="logRefresh" data-i18n="logs.refresh">刷新</button>
+            <button class="btn" id="logClear" data-i18n="logs.clear">清空</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table compact">
+              <thead>
+                <tr>
+                  <th style="width:160px" data-i18n="logs.colTime">时间</th>
+                  <th style="width:90px" data-i18n="logs.colLevel">级别</th>
+                  <th style="width:90px" data-i18n="logs.colSource">来源</th>
+                  <th data-i18n="logs.colMessage">信息</th>
+                </tr>
+              </thead>
+              <tbody id="logBody"></tbody>
+            </table>
+          </div>
+          <p class="empty" id="logEmpty" hidden data-i18n="logs.empty">暂无报错记录</p>
+        </div>
+      </section>
+
+      <!-- ============ 连接与设置 ============ -->
+      <section class="screen" id="screen-settings" data-screen="settings">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="set.title">连接与设置</h1>
+            <p class="sub" data-i18n="set.sub">配置 Gitea 实例、认证方式与工作区</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-head"><div class="card-title" data-i18n="set.conn">Gitea 连接</div><span class="badge badge-ok" id="connStateBadge" data-i18n="set.connected">已连接</span></div>
+            <div class="card-body form">
+              <div class="field">
+                <label for="giteaUrl" data-i18n="set.url">实例地址</label>
+                <input class="input" id="giteaUrl" type="text" inputmode="url" placeholder="git.example.com 或 http://192.168.1.10:3000" spellcheck="false">
+                <p class="hint" data-i18n="set.urlHint">填实例根地址即可，客户端自动拼接 /api/v1；HTTPS 需使用系统受信任的证书。</p>
+              </div>
+
+              <div class="field">
+                <label data-i18n="set.auth">认证方式</label>
+                <div class="radio-row">
+                  <label class="radio"><input type="radio" name="authType" value="basic" checked><span data-i18n="set.authBasic">账号密码</span></label>
+                  <label class="radio"><input type="radio" name="authType" value="token"><span data-i18n="set.authToken">访问令牌</span><em class="tag-rec" data-i18n="set.authRec">推荐</em></label>
+                </div>
+                <p class="hint" data-i18n="set.authHint">部分实例已关闭 Basic Auth，返回 401 时请改用访问令牌（scope 需含 write:repository）。</p>
+              </div>
+
+              <div class="two-col">
+                <div class="field">
+                  <label for="authUser" data-i18n="set.user">账号</label>
+                  <input class="input" id="authUser" type="text" autocomplete="username" spellcheck="false">
+                </div>
+                <div class="field" id="fieldPassWrap">
+                  <label for="authPass" data-i18n="set.pass">密码</label>
+                  <input class="input" id="authPass" type="password" data-i18n-ph="set.passPh" placeholder="仅用于本次连接测试，不会保存" autocomplete="current-password">
+                </div>
+                <div class="field" id="fieldTokenWrap" hidden>
+                  <label for="authToken" data-i18n="set.token">访问令牌</label>
+                  <input class="input" id="authToken" type="password" data-i18n-ph="set.tokenPh" placeholder="粘贴令牌，仅本地加密保存" autocomplete="off">
+                </div>
+              </div>
+
+              <div class="test-row">
+                <button class="btn" id="testBtn" data-i18n="set.test">测试连接</button>
+                <span class="test-result" id="testResult">上次校验 2026-11-28 09:12</span>
+              </div>
+
+              <div class="field">
+                <label for="repoSelect" data-i18n="set.repo">仓库</label>
+                <select class="select block" id="repoSelect">
+                  <option value="" data-i18n="set.repoEmpty">连接后自动加载账号可见的仓库</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="localRoot" data-i18n="set.root">工作区根目录</label>
+                <div class="root-row">
+                  <input class="input mono" id="localRoot" type="text" value="" spellcheck="false" placeholder="例如 D:\Work">
+                  <button type="button" class="btn" id="rootPickBtn" data-i18n="set.browse">浏览…</button>
+                </div>
+                <p class="hint" data-i18n="set.rootHint">默认：文档\DepotDesk；下载落点 = 工作区根 + 仓库路径（不含盘符）。</p>
+              </div>
+
+              <div class="detail-actions">
+                <button class="btn primary" id="saveBtn" data-i18n="set.save">保存设置</button>
+                <button class="btn danger-ghost" id="revokeBtn" data-i18n="set.revoke">撤销凭证</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="side">
+            <div class="card" id="securityCard">
+              <div class="card-head"><div class="card-title" data-i18n="set.security">安全</div></div>
+              <div class="card-body">
+                <ul class="plain-list">
+                  <li><svg class="ic ic-sm" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="set.sec1">凭证 AES-256-GCM 加密，密钥来自系统密钥库</span></li>
+                  <li><svg class="ic ic-sm" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="set.sec2">仅显示掩码，保存后不可回读</span></li>
+                  <li><svg class="ic ic-sm" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="set.sec3">错误日志与埋点不含密码、令牌与完整路径</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div class="card-title" data-i18n="set.identity">当前身份</div></div>
+              <div class="card-body">
+                <div class="identity">
+                  <span class="avatar lg" id="identityAvatar">陆</span>
+                  <div>
+                    <strong id="identityName">陆晨皓</strong>
+                    <p class="mini" id="identityMeta">luochenhao · 写权限 · studio 团队</p>
+                  </div>
+                </div>
+                <div class="kv"><span class="kv-k" data-i18n="set.serverVer">服务端版本</span><code class="mono kv-v" id="identityVersion">1.22.3</code></div>
+                <div class="kv"><span class="kv-k" data-i18n="set.api">接口</span><code class="mono kv-v">/api/v1</code></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title" data-i18n="set.selfcheck">运行环境自检</div>
+                <button class="btn sm" id="selfCheckRun" data-i18n="set.checkRun">重新检测</button>
+              </div>
+              <div class="card-body">
+                <div class="check-rows" id="selfCheckRows"></div>
+                <p class="mini" data-i18n="set.checkNote">桌面壳首次启动时自动检测；不可用时降级为纯 Web（只能下载到浏览器默认目录）。</p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div class="card-title" data-i18n="set.tip">提示</div></div>
+              <div class="card-body"><p class="mini" id="tipNote" data-i18n="set.tipNote">这是可点击原型，所有数据为示例；操作不会真正提交到 Gitea。</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<aside class="drawer" id="detailDrawer" hidden aria-hidden="true" aria-labelledby="drawerTitle">
+  <div class="drawer-head">
+    <h2 id="drawerTitle">详情</h2>
+    <button class="icon-btn" id="drawerClose" data-i18n-aria="common.close" aria-label="关闭详情">
+      <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="modal-wrap" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h3 id="modalTitle">确认操作</h3>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn" id="modalCancel" data-i18n="common.cancel">取消</button>
+      <button class="btn primary" id="modalConfirm" data-i18n="common.confirm">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="progressModal" hidden role="dialog" aria-modal="true" aria-labelledby="progressTitle">
+  <div class="modal progress-modal">
+    <h3 id="progressTitle" data-i18n="progress.title">正在提交</h3>
+    <div class="progress-striped">
+      <div class="progress-bar" id="progressBar" style="width: 6%"></div>
+    </div>
+    <p class="progress-text" id="progressText" data-i18n="progress.preparing">准备中…</p>
+  </div>
+</div>
+
+<div class="ctx-menu" id="ctxMenu" role="menu" hidden></div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="i18n.js"></script>
+<script src="mock-data.js"></script>
+<script src="native.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
