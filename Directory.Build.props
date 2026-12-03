@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- SDK 7.0.302 的 PlatformCompatibilityAnalyzer 在运行时发生 CLR 内部崩溃（0x80131506），
+         导致所有 net7.0 项目无法编译；本项目不依赖内置分析器。 -->
+    <RunAnalyzers>false</RunAnalyzers>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

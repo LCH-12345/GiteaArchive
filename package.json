@@ -1,0 +1,12 @@
+{
+  "name": "depot-desk",
+  "version": "1.3.3",
+  "private": true,
+  "description": "Depot Desk: desktop shell for the Gitea-backed file version workflow",
+  "scripts": {
+    "dist:win:dir": "node scripts/dist-win-dir.mjs",
+    "dist:win:setup": "node scripts/dist-win-setup.mjs",
+    "dist:hotfix": "node scripts/dist-hotfix.mjs",
+    "dist:win": "node scripts/dist-win-dir.mjs && node scripts/dist-win-setup.mjs && node scripts/dist-hotfix.mjs"
+  }
+}
